@@ -1,138 +1,80 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Computer Vision</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-<style>
-    /* Basic styling for the body to center content and set background color */
-    body {
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-start;
-        background-color: black;
-        font-family: Arial, sans-serif;
-        color: #333;
-        min-height: 100vh;
-    }
-    /* Header styling */
-    .header {
-        width: 100%;
-        background-color: green;
-        color: white;
-        text-align: center;
-        padding: 20px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        margin-bottom: 20px;
-    }
-    .header h1 {
-        margin: 0;
-        font-size: 2rem;
-    }
-    /* Main content container styling */
-    .content {
-        width: 100%;
-        max-width: 1280px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 10px;
-        box-sizing: border-box;
-    }
-    /* Container for video feeds */
-    .video-container {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        width: 100%;
-    }
-    /* Individual video item styling */
-    .video-item {
-        flex: 1 1 45%;
-        margin: 10px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        background-color: white;
-        border-radius: 8px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-        padding: 20px;
-        box-sizing: border-box;
-        position: relative;
-        overflow: hidden;
-    }
-    .video-item h2 {
-        font-size: 1.5rem;
-        margin: 10px 0;
-    }
-    .video-item img {
-        width: 100%;
-        height: auto;
-        border-radius: 8px;
-        border: 3px solid transparent;
-        max-width: 100%;
-        z-index: 1;
-    }
-    /* Animation effect for video item borders */
-    .video-item::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        border-radius: 8px;
-        border: 4px solid transparent;
-        z-index: 2;
-        animation: borderAnimation 5s linear infinite;
-    }
-    /* Keyframes for the border animation */
-    @keyframes borderAnimation {
-        0% { border-color: red; }
-        33% { border-color: green; }
-        66% { border-color: blue; }
-        100% { border-color: red; }
-    }
-    /* Responsive styling for screens smaller than 768px */
-    @media (max-width: 768px) {
-        .video-container {
-            flex-direction: column;
-            align-items: center;
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live webcam person detection powered by YOLOv5, OpenCV and Flask.">
+    <title>Real-Time Person Detection</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #0b1220;
+            color: #e5e7eb;
         }
-        .video-item {
-            width: 90%;
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; }
+        header {
+            padding: 28px 20px;
+            text-align: center;
+            background: #111c30;
+            border-bottom: 1px solid #26344c;
         }
-    }
-    /* Responsive styling for screens smaller than 480px */
-    @media (max-width: 480px) {
-        .header h1 {
-            font-size: 1.5rem;
+        header h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.2rem); }
+        header p { margin: 0; color: #aab7ca; }
+        main { width: min(1200px, 100%); margin: 0 auto; padding: 28px 20px 48px; }
+        .notice {
+            margin: 0 0 20px;
+            padding: 12px 15px;
+            border: 1px solid #34445f;
+            border-radius: 10px;
+            background: #121e32;
+            color: #c4d0e0;
+            font-size: .92rem;
         }
-        .video-item h2 {
-            font-size: 1.2rem;
+        .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+        .camera-card {
+            min-width: 0;
+            padding: 16px;
+            background: #121e32;
+            border: 1px solid #2a3a54;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
         }
-    }
-</style>
+        .camera-card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+        .camera-card img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+            background: #05080e;
+            border-radius: 9px;
+        }
+        footer { padding: 0 20px 28px; text-align: center; color: #8190a7; font-size: .85rem; }
+        @media (max-width: 760px) {
+            .video-grid { grid-template-columns: 1fr; }
+            main { padding: 20px 14px 36px; }
+        }
+    </style>
 </head>
 <body>
-<div class="header">
-    <h1>Real Time Human Detection Tracking and Elimination</h1>
-</div>
-<div class="content">
-    <div class="video-container">
-        <div class="video-item">
-            <h2>Webcam 1</h2>
-            <img src="{{ url_for('video_feed1') }}" alt="Webcam 1">
-        </div>
-        <div class="video-item">
-            <h2>Webcam 2</h2>
-            <img src="{{ url_for('video_feed2') }}" alt="Webcam 2">
-        </div>
-    </div>
-</div>
+    <header>
+        <h1>Real-Time Human Detection</h1>
+        <p>YOLOv5 · OpenCV · PyTorch · Flask</p>
+    </header>
+    <main>
+        <p class="notice">This application detects people in live camera frames. It does not identify individuals or track the same person across frames.</p>
+        <section class="video-grid" aria-label="Live camera feeds">
+            <article class="camera-card">
+                <h2>Camera 1</h2>
+                <img src="{{ url_for('video_feed1') }}" alt="Live person detection feed from camera 1">
+            </article>
+            <article class="camera-card">
+                <h2>Camera 2</h2>
+                <img src="{{ url_for('video_feed2') }}" alt="Live person detection feed from camera 2">
+            </article>
+        </section>
+    </main>
+    <footer>Local demo application · First model download requires an internet connection</footer>
 </body>
 </html>
